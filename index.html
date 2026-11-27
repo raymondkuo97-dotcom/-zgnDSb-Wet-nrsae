@@ -1,73 +1,195 @@
-F <!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="zh-TW">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>設備管理系統 - 登入</title>
-<style>
-body { font-family: sans-serif; text-align: center; padding: 40px; background-color: #f8f9fa; }
-.container { max-width: 400px; margin: 0 auto; background: white; padding: 30px; border-radius: 10px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
-.input-group { margin-bottom: 15px; text-align: left; }
-.input-group label { display: block; margin-bottom: 5px; font-weight: bold; color: #333; }
-.input-group input { width: 100%; padding: 10px; font-size: 16px; border: 1px solid #ccc; border-radius: 6px; box-sizing: border-box; }
-.btn { width: 100%; padding: 12px; font-size: 16px; background-color: #007bff; color: white; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; }
-.btn:hover { background-color: #0056b3; }
-#msg { margin-top: 15px; font-weight: bold; color: red; }
-</style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>設備管理系統 - 登入</title>
+    <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; text-align: center; padding: 40px 16px; background-color: #f4f6f9; margin: 0; }
+        .container { max-width: 400px; margin: 0 auto; background: #fff; padding: 30px; border-radius: 12px; box-shadow: 0 6px 18px rgba(0,0,0,0.08); }
+        h2 { margin-top: 0; color: #222; }
+        .input-group { margin-bottom: 16px; text-align: left; }
+        .input-group label { display: block; margin-bottom: 6px; font-weight: 600; color: #333; font-size: 14px; }
+        .input-group input { width: 100%; padding: 11px 12px; font-size: 16px; border: 1px solid #ced4da; border-radius: 8px; box-sizing: border-box; transition: border-color 0.2s; }
+        .input-group input:focus { outline: none; border-color: #007bff; }
+        .btn { width: 100%; padding: 12px; font-size: 16px; background-color: #007bff; color: #fff; border: none; border-radius: 8px; font-weight: 600; cursor: pointer; transition: background-color 0.2s; }
+        .btn:hover:not(:disabled) { background-color: #0056b3; }
+        .btn:disabled { background-color: #8ab8eb; cursor: not-allowed; }
+        #msg { margin-top: 16px; font-weight: 600; min-height: 22px; font-size: 14px; }
+    </style>
 </head>
 <body>
-<div class="container">
-<h2>🔐 設備系統登入</h2>
-<div class="input-group">
-<label for="userId">使用者帳號 (ID)</label>
-<input type="text" id="userId" placeholder="請輸入學號或代號">
-</div>
-<div class="input-group">
-<label for="password">密碼</label>
-<input type="password" id="password" placeholder="請輸入密碼">
-</div>
-<button class="btn" onclick="handleLogin()">登入系統</button>
-<div id="msg"></div>
-</div>
+    <div class="container">
+        <h2>🔐 設備系統登入</h2>
+        <form id="login-form" onsubmit="handleLogin(event)">
+            <div class="input-group">
+                <label for="userId">使用者帳號 (ID)</label>
+                <input type="text" id="userId" placeholder="請輸入學號或代號" autocomplete="username" required>
+            </div>
+            <div class="input-group">
+                <label for="password">密碼</label>
+                <input type="password" id="password" placeholder="請輸入密碼" autocomplete="current-password" required>
+            </div>
+            <button type="submit" id="login-btn" class="btn">登入系統</button>
+        </form>
+        <div id="msg"></div>
+    </div>
 
-<script>
-// ★★★ 請替換成您的 GAS 網頁應用程式網址 ★★★
-const API_URL = "https://script.google.com/macros/s/AKfycbxZ07dvUZjplKtB-SiOASkP7B6tk-bMbV21dQNBKiSnYnlLuPUE0iR0CF3fhfTM3oz7Yg/exec";
+    <script>
+        const API_URL = "https://script.google.com/macros/s/AKfycbwbAtt7dM2odSbpP3ZD8x04unpHO55p_ZmLd-ljG1II2AVKD4x75V3YOC0hveG_FAqAxg/exec";
 
-async function handleLogin() {
-const userId = document.getElementById('userId').value.trim();
-const password = document.getElementById('password').value.trim();
-const msgDiv = document.getElementById('msg');
+        async function handleLogin(event) {
+            event.preventDefault();
+            const userIdInput = document.getElementById('userId');
+            const passwordInput = document.getElementById('password');
+            const loginBtn = document.getElementById('login-btn');
+            const msgDiv = document.getElementById('msg');
 
-if (!userId || !password) {
-msgDiv.innerText = "請輸入帳號與密碼！";
-return;
-}
+            const userId = userIdInput.value.trim();
+            const password = passwordInput.value.trim();
 
-msgDiv.style.color = "#0056b3";
-msgDiv.innerText = "驗證中...";
+            if (!userId || !password) {
+                msgDiv.style.color = "#dc3545";
+                msgDiv.innerText = "請輸入帳號與密碼！";
+                return;
+            }
 
-try {
-const response = await fetch(`${API_URL}?action=login&userId=${encodeURIComponent(userId)}&password=${encodeURIComponent(password)}`);
-const result = await response.json();
+            loginBtn.disabled = true;
+            msgDiv.style.color = "#0056b3";
+            msgDiv.innerText = "驗證中...";
 
-if (result.success) {
-msgDiv.style.color = "green";
-msgDiv.innerText = `歡迎回來，${result.name}！正在跳轉...`;
-// 登入成功後跳轉到 scan.html 借還設備介面
-setTimeout(() => {
-window.location.href = "scan.html";
-}, 1000);
-} else {
-msgDiv.style.color = "red";
-msgDiv.innerText = result.message;
-}
-} catch (error) {
-console.error("登入連線失敗:", error);
-msgDiv.style.color = "red";
-msgDiv.innerText = "系統連線錯誤，請檢查網路或 API 設定。";
-}
-}
-</script>
+            try {
+                const url = `${API_URL}?action=login&userId=${encodeURIComponent(userId)}&password=${encodeURIComponent(password)}`;
+                const response = await fetch(url);
+                if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                const result = await response.json();
+
+                if (result.success) {
+                    msgDiv.style.color = "#198754";
+                    msgDiv.innerText = `歡迎回來，${result.name}！正在跳轉...`;
+                    localStorage.setItem('userId', result.userId || userId);
+                    localStorage.setItem('userName', result.name);
+
+                    setTimeout(() => {
+                        window.location.href = "scan.html";
+                    }, 800);
+                } else {
+                    msgDiv.style.color = "#dc3545";
+                    msgDiv.innerText = result.message || "帳號或密碼錯誤";
+                    loginBtn.disabled = false;
+                }
+            } catch (error) {
+                console.error("登入連線失敗:", error);
+                msgDiv.style.color = "#dc3545";
+                msgDiv.innerText = "系統連線錯誤，請檢查網路或 API 部署設定。";
+                loginBtn.disabled = false;
+            }
+        }
+    </script>
 </body>
+</html>
+
+
+
+
+
+        const config = { fps: 10, qrbox: qrboxFunction };
+
+        // 從 QR Code 文字/網址中精準擷取設備 ID
+        function parseDecodedText(text) {
+            if (text.startsWith("http://") || text.startsWith("https://")) {
+                try {
+                    const url = new URL(text);
+                    const paramText = url.searchParams.get("text") || url.searchParams.get("id");
+                    if (paramText) return paramText;
+                } catch (e) {
+                    console.error("URL 解析失敗", e);
+                }
+            }
+            return text;
+        }
+
+        function onScanSuccess(decodedText) {
+            if (isProcessing) return; 
+            isProcessing = true;
+            
+            const equipmentId = parseDecodedText(decodedText);
+            
+            resultDiv.style.color = "#0056b3";
+            resultDiv.innerText = `讀取到編號：${equipmentId}\n狀態查詢與更新中...`;
+            
+            fetch(`${API_URL}?id=${encodeURIComponent(equipmentId)}`)
+                .then(response => response.text())
+                .then(text => {
+                    // 根據回傳文字判斷成功與否
+                    resultDiv.style.color = (text.includes("成功")) ? "green" : "red";
+                    resultDiv.innerText = text;
+                    
+                    setTimeout(() => { 
+                        isProcessing = false; 
+                        resultDiv.style.color = "#333";
+                        resultDiv.innerText = "請對準下一個 QR Code 進行掃描...";
+                    }, 3500); 
+                })
+                .catch(error => {
+                    console.error("API 請求失敗", error);
+                    resultDiv.style.color = "red";
+                    resultDiv.innerText = "系統連線錯誤！";
+                    setTimeout(() => { isProcessing = false; }, 3500);
+                });
+        }
+
+        // 啟動鏡頭
+        function startCamera(cameraId) {
+            html5QrCode.start(cameraId, config, onScanSuccess)
+                .then(() => { 
+                    resultDiv.innerText = "請對準 QR Code 進行掃描..."; 
+                })
+                .catch(err => { 
+                    console.error("相機啟動錯誤", err);
+                    resultDiv.innerText = "相機啟動失敗，請重新整理頁面試試。";
+                });
+        }
+
+        // 取得相機清單並預設後置鏡頭
+        Html5Qrcode.getCameras().then(devices => {
+            if (devices && devices.length) {
+                let defaultCameraId = devices[0].id;
+
+                devices.forEach((device, index) => {
+                    const option = document.createElement('option');
+                    option.value = device.id;
+                    option.text = device.label || `相機 ${index + 1}`;
+                    cameraSelect.appendChild(option);
+
+                    const labelLower = (device.label || '').toLowerCase();
+                    if (labelLower.includes('back') || labelLower.includes('rear') || labelLower.includes('environment')) {
+                        defaultCameraId = device.id;
+                    }
+                });
+
+                cameraSelect.value = defaultCameraId;
+                startCamera(defaultCameraId);
+
+                cameraSelect.addEventListener('change', () => {
+                    resultDiv.innerText = "正在切換相機...";
+                    const stopPromise = html5QrCode.isScanning ? html5QrCode.stop() : Promise.resolve();
+
+                    stopPromise
+                        .then(() => startCamera(cameraSelect.value))
+                        .catch(err => {
+                            console.error("停止鏡頭失敗", err);
+                            startCamera(cameraSelect.value);
+                        });
+                });
+            } else {
+                resultDiv.innerText = "未找到可用的鏡頭裝置。";
+            }
+        }).catch(err => {
+            console.error("無法存取相機裝置", err);
+            resultDiv.innerText = "無法取得相機權限，請確認瀏覽器已允許使用相機。";
+        });
+    </script>
+</body>
+</html>
 </html>
