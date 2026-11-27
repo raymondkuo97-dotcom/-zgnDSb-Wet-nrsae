@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>設備借還 Log 紀錄</title>
+    <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; text-align: center; padding: 20px 12px; background-color: #f4f6f9; margin: 0; }
+        .container { max-width: 980px; margin: 0 auto; background: #fff; padding: 24px 20px; border-radius: 12px; box-shadow: 0 6px 18px rgba(0,0,0,0.08); }
+        h2 { margin-top: 0; color: #222; }
+        .actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-bottom: 16px; }
+        .btn { padding: 10px 16px; font-size: 15px; border-radius: 8px; cursor: pointer; border: none; font-weight: 600; text-decoration: none; display: inline-block; }
+        .btn-back { background-color: #6c757d; color: #fff; }
+        .btn-list { background-color: #0d6efd; color: #fff; }
+        .btn-refresh { background-color: #17a2b8; color: #fff; }
+        .search-box { max-width: 340px; width: 100%; padding: 9px 12px; font-size: 15px; border: 1px solid #ced4da; border-radius: 8px; box-sizing: border-box; margin-bottom: 12px; }
+        .table-wrap { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 14px; }
+        th, td { border: 1px solid #dee2e6; padding: 9px 8px; text-align: center; white-space: nowrap; }
+        th { background-color: #f8f9fa; font-weight: 600; color: #333; }
+        .badge-open { background-color: #ffc107; color: #212529; padding: 3px 8px; border-radius: 10px; font-size: 12px; font-weight: 600; }
+        #status { font-weight: 600; color: #555; margin-top: 16px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h2>🕒 設備借還 Log 紀錄</h2>
+
+        <div class="actions">
+            <a href="scan.html" class="btn btn-back">⬅️ 返回掃描介面</a>
+            <a href="list.html" class="btn btn-list">📋 已借用清單</a>
+            <button type="button" class="btn btn-refresh" onclick="loadLog()">🔄 重新整理紀錄</button>
+        </div>
+
+        <input type="text" id="filter-input" class="search-box" placeholder="搜尋 Log 編號、設備、借用人或時間..." oninput="renderFilteredLog()">
+
+        <div id="status">讀取 Log 紀錄中...</div>
+        <div class="table-wrap">
+            <table id="log-table" style="display: none;">
+                <thead>
+                    <tr>
+                        <th>log_id</th>
+                        <th>equipment_id</th>
+                        <th>equipment_name</th>
+                        <th>user_id</th>
+                        <th>user_name</th>
+                        <th>borrow_time</th>
+                        <th>return_time</th>
+                    </tr>
+                </thead>
+                <tbody id="log-list-body"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = "https://script.google.com/macros/s/AKfycbwbAtt7dM2odSbpP3ZD8x04unpHO55p_ZmLd-ljG1II2AVKD4x75V3YOC0hveG_FAqAxg/exec";
+        let allLogItems = [];
+
+        function escapeHtml(val) {
+            return String(val ?? "")
+                .replace(/&/g, "&")
+                .replace(/</g, "<")
+                .replace(/>/g, ">")
+                .replace(/"/g, """);
+        }
+
+        function renderFilteredLog() {
+            const keyword = document.getElementById('filter-input').value.trim().toLowerCase();
+            const statusDiv = document.getElementById('status');
+            const table = document.getElementById('log-table');
+            const tbody = document.getElementById('log-list-body');
+
+            const filtered = !keyword
+                ? allLogItems
+                : allLogItems.filter(item =>
+                    [item.logId, item.equipmentId, item.equipmentName, item.userId, item.userName, item.borrowTime, item.returnTime]
+                        .some(field => String(field || "").toLowerCase().includes(keyword))
+                );
+
+            tbody.innerHTML = "";
+
+            if (filtered.length === 0) {
+                table.style.display = "none";
+                statusDiv.style.display = "block";
+                statusDiv.innerText = allLogItems.length === 0
+                    ? "目前沒有任何借還 Log 紀錄。"
+                    : "找不到符合搜尋條件的 Log 紀錄。";
+                return;
+            }
+
+            statusDiv.style.display = "none";
+            table.style.display = "table";
+
+            filtered.forEach(item => {
+                const returnCell = item.returnTime
+                    ? escapeHtml(item.returnTime)
+                    : `<span class="badge-open">尚未歸還</span>`;
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td>${escapeHtml(item.logId || '-')}</td>
+                    <td>${escapeHtml(item.equipmentId || '-')}</td>
+                    <td>${escapeHtml(item.equipmentName || '-')}</td>
+                    <td>${escapeHtml(item.userId || '-')}</td>
+                    <td><strong>${escapeHtml(item.userName || '-')}</strong></td>
+                    <td>${escapeHtml(item.borrowTime || '-')}</td>
+                    <td>${returnCell}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        async function loadLog() {
+            const statusDiv = document.getElementById('status');
+            const table = document.getElementById('log-table');
+
+            statusDiv.style.display = "block";
+            statusDiv.style.color = "#555";
+            statusDiv.innerText = "讀取 Log 紀錄中，請稍候...";
+            table.style.display = "none";
+
+            try {
+                const response = await fetch(`${API_URL}?action=getLog`);
+                if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                const list = await response.json();
+                allLogItems = Array.isArray(list) ? list : [];
+                renderFilteredLog();
+            } catch (error) {
+                console.error("無法取得 Log 紀錄:", error);
+                statusDiv.style.display = "block";
+                statusDiv.style.color = "#dc3545";
+                statusDiv.innerText = "無法讀取 Log 紀錄！請確認 GAS 部署與 Log 分頁名稱。";
+            }
+        }
+
+        loadLog();
+    </script>
+</body>
+</html>
